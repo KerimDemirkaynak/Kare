@@ -59,7 +59,8 @@ Fork the repository and go to **Actions → Android → Run workflow**. When the
 Install JDK 21 and the Android SDK command-line tools. Set `JAVA_HOME` and `ANDROID_HOME`, add `sdkmanager` to your PATH and accept the SDK licenses. The first build needs an internet connection.
 
 ```sh
-sdkmanager "platforms;android-37" "build-tools;35.0.0"
+sdkmanager "platforms;android-37.0" "build-tools;35.0.0"
+# AGP 8.9.2 expects the "android-37" name: apply the copy step from .github/workflows/android.yml
 
 # Standard
 bash ./gradlew --max-workers=2 -ParmOnly :app:assembleDebug :app:testDebugUnitTest
