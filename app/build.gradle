@@ -10,7 +10,7 @@ android {
     def ocr = project.hasProperty("tesseract") ? "tesseract" : "standard"
     sourceSets.main.java.srcDir("src/$ocr/java")
     sourceSets.main.assets.srcDir("src/$ocr/assets")
-    compileSdk 36
+    compileSdk 37
     splits { abi { enable true; reset(); if (project.hasProperty("armOnly")) { include "arm64-v8a"; universalApk false } else { include "arm64-v8a", "armeabi-v7a", "x86_64", "x86"; universalApk true } } }
     packaging.jniLibs.useLegacyPackaging = true
     defaultConfig {
@@ -47,7 +47,7 @@ dependencies {
         implementation "io.github.awxkee:avif-coder:3.0.2:release@aar"
         implementation "io.github.awxkee:jxl-coder:2.6.1:release@aar"
     }
-    if (project.hasProperty("tesseract")) implementation "com.github.adaptech-cz.Tesseract4Android:tesseract4android:4.9.0@aar"
+    if (project.hasProperty("tesseract")) implementation "cz.adaptech.tesseract4android:tesseract4android:4.9.0@aar"
     implementation "com.github.zhanghai.quickjs-java:quickjs-android:547f5b1597"
     implementation "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.13.0"
     implementation "io.github.pdvrieze.xmlutil:serialization:1.0.2"
