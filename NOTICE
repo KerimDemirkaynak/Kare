@@ -1,0 +1,22 @@
+Kare
+Kerim Demirkaynak · https://github.com/KerimDemirkaynak
+
+Kare is distributed under the Apache License, Version 2.0.
+Modified source API, network and icon files and a subset of UI translations
+from Mihon and Tachiyomi contributors, used under the Apache License 2.0.
+Upstream https://github.com/mihonapp/mihon
+Revision f0c8ccac1594433af68add8fd8ee0d02d2b1291e
+Kare changes include Android host integration, preferences, request routing,
+error handling, formatting and a Turkish-keyed subset of translations.
+
+JXL Coder and AVIF Coder by Radzivon Bartoshyk.
+Fonts, OCR data, image codecs, libraries and pre-trained models retain the
+licenses of their respective owners. See app/src/main/assets and the
+Tesseract source set for notices. External extensions and filter lists
+are not bundled.
+
+The character dictionaries were extracted from inference.yml in the official
+PaddlePaddle en_PP-OCRv5_mobile_rec_onnx and PP-OCRv6_small_rec_onnx model
+repositories (Apache License 2.0). Model weights are distributed separately.
+ONNX Runtime 1.23.2 by Microsoft Corporation, MIT License. See assets for
+the Microsoft license and third-party notices.

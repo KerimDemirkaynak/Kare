@@ -1,0 +1,80 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+    id 'org.jetbrains.kotlin.android' version '2.4.10'
+    id 'org.jetbrains.kotlin.plugin.serialization' version '2.4.10'
+}
+
+android {
+    namespace 'com.kare'
+    buildFeatures { buildConfig = true }
+    def ocr = project.hasProperty("tesseract") ? "tesseract" : "standard"
+    sourceSets.main.java.srcDir("src/$ocr/java")
+    sourceSets.main.assets.srcDir("src/$ocr/assets")
+    compileSdk 37
+    splits { abi { enable true; reset(); if (project.hasProperty("armOnly")) { include "arm64-v8a"; universalApk false } else { include "arm64-v8a", "armeabi-v7a", "x86_64", "x86"; universalApk true } } }
+    packaging.jniLibs.useLegacyPackaging = true
+    defaultConfig {
+        applicationId 'app.kare.reader'
+        minSdk 26
+        targetSdk 35
+        versionCode 9
+        versionName '0.4.3'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions { unitTests.includeAndroidResources = true }
+    packaging.resources.excludes += ['META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES', 'META-INF/versions/9/OSGI-INF/MANIFEST.MF']
+}
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        freeCompilerArgs.addAll('-Xcontext-parameters', '-opt-in=kotlin.time.ExperimentalTime')
+    }
+}
+dependencies {
+    if (project.hasProperty("kareOrtDir")) {
+        implementation files("${project.kareOrtDir}/ort.aar")
+        testRuntimeOnly files("${project.kareOrtDir}/natives.jar")
+    } else {
+        implementation "com.microsoft.onnxruntime:onnxruntime-android:1.23.2"
+        testRuntimeOnly "com.microsoft.onnxruntime:onnxruntime:1.23.2"
+    }
+    if(project.hasProperty("kareCodecDir")) {
+        implementation files("${project.kareCodecDir}/avif-coder-3.0.2-release.aar","${project.kareCodecDir}/jxl-coder-2.6.1-release.aar")
+    } else {
+        implementation "io.github.awxkee:avif-coder:3.0.2:release@aar"
+        implementation "io.github.awxkee:jxl-coder:2.6.1:release@aar"
+    }
+    if (project.hasProperty("tesseract")) implementation "com.github.adaptech-cz.Tesseract4Android:tesseract4android:4.9.0@aar"
+    implementation "com.github.zhanghai.quickjs-java:quickjs-android:547f5b1597"
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.13.0"
+    implementation "io.github.pdvrieze.xmlutil:serialization:1.0.2"
+    implementation "io.github.pdvrieze.xmlutil:core-android:1.0.2"
+    implementation 'androidx.preference:preference-ktx:1.2.1'
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.13.0'
+    implementation 'uy.kohesive.injekt:injekt-core:1.16.1'
+    implementation 'io.reactivex:rxjava:1.3.8'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
+    implementation 'com.squareup.okhttp3:okhttp-brotli:5.5.1'
+    implementation 'com.squareup.okhttp3:okhttp-zstd:5.5.1'
+    implementation "ca.mpreg:imagedecoder:19"
+    implementation "com.squareup.okhttp3:logging-interceptor:5.5.1"
+    implementation "com.squareup.okhttp3:okhttp-dnsoverhttps:5.5.1"
+    implementation 'org.jsoup:jsoup:1.24.1'
+    implementation 'com.google.mlkit:translate:17.0.3'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+    ['japanese', 'chinese', 'korean'].each { script ->
+        implementation "com.google.android.gms:play-services-mlkit-text-recognition-$script:16.0.1"
+    }
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}
+
+tasks.withType(Test).configureEach {
+    maxHeapSize = '1500m'
+    systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+}

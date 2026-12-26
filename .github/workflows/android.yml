@@ -1,0 +1,72 @@
+name: Android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.edition }}, arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [standard, tesseract]
+    env:
+      EDITION: ${{ matrix.edition }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-37" "build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build ARM64 APK and run unit tests
+        shell: bash
+        run: |
+          flags=(-ParmOnly)
+          if [[ "$EDITION" == tesseract ]]; then
+            flags+=(-Ptesseract)
+          fi
+          bash ./gradlew --no-daemon --max-workers=2 --console=plain "${flags[@]}" :app:assembleDebug :app:testDebugUnitTest
+
+      - name: Check APK signature and extension API
+        run: |
+          apk=app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          python3 tools/check_extensions.py "$apk"
+          mkdir -p dist
+          cp "$apk" "dist/Kare-$EDITION-arm64-debug.apk"
+          cd dist
+          sha256sum ./*.apk > SHA256SUMS
+
+      - name: Upload installable test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kare-${{ matrix.edition }}-arm64-debug
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ matrix.edition }}
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore

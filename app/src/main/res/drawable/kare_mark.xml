@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <!-- Keep each corner inside the launcher's 66 dp safe circle. -->
+    <group android:translateX="12" android:translateY="10">
+        <path android:fillColor="#161715" android:pathData="M24,24H48L33,65H24ZM54,24H72V52H44ZM42,58H72V66H57L45,76V66H39Z"/>
+    </group>
+</vector>

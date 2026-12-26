@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <application android:name=".KareApp" android:label="Kare" android:theme="@android:style/Theme.Material.NoActionBar"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@mipmap/kare" android:roundIcon="@mipmap/kare">
+        <receiver android:name=".ChapterAction" android:exported="false"/>
+        <activity android:name=".AlertActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:exported="false"/>
+        <service android:name=".LibraryJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+        <activity android:name=".ExtensionPreferences" android:theme="@style/Theme.AppCompat.NoActionBar" android:exported="false"/>
+        <activity android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

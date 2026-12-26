@@ -1,0 +1,5 @@
+Tesseract4Android 4.9.0 · https://github.com/adaptech-cz/Tesseract4Android
+Tesseract OCR · https://github.com/tesseract-ocr/tesseract
+tessdata_fast · eng.traineddata · https://github.com/tesseract-ocr/tessdata_fast
+Copyright 1988-1995 Hewlett Packard Company, 2006-2022 Google Inc.
+Apache License 2.0 (see Mihon-LICENSE.txt for the full license).
