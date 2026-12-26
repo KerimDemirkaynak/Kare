@@ -10,7 +10,7 @@ android {
     def ocr = project.hasProperty("tesseract") ? "tesseract" : "standard"
     sourceSets.main.java.srcDir("src/$ocr/java")
     sourceSets.main.assets.srcDir("src/$ocr/assets")
-    compileSdk 37
+    compileSdk 36
     splits { abi { enable true; reset(); if (project.hasProperty("armOnly")) { include "arm64-v8a"; universalApk false } else { include "arm64-v8a", "armeabi-v7a", "x86_64", "x86"; universalApk true } } }
     packaging.jniLibs.useLegacyPackaging = true
     defaultConfig {
