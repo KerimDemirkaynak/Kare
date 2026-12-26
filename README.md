@@ -1,4 +1,4 @@
-# Kare
+# Kare - Manga Translator
 
 **An Android manga and webtoon reader that translates pages into Turkish.**
 
