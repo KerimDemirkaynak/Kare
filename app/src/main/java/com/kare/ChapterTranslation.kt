@@ -11,9 +11,10 @@ import java.util.zip.*
 internal suspend fun translatedArchive(
     context:Context,original:File,result:File,webtoon:Boolean,
     progress:(Int,Int)->Unit,
+    target:String=java.util.Locale.getDefault().toLanguageTag(),
     translate:suspend (Bitmap,(Balloon)->Boolean)->List<Balloon>
 ):Int {
-    val typesetter=Typesetter(context)
+    val typesetter=Typesetter(context,target)
     var changed=0
     ZipFile(original).use { zip ->
         val pages=zip.entries().asSequence().filter { !it.isDirectory &&
@@ -80,9 +81,9 @@ internal suspend fun translatedArchive(
 }
 
 internal suspend fun Context.translateChapterFile(t:Transfer,input:File,out:File,options:Options,progress:(Int,Int)->Unit):Int {
-    if(options.provider==0 && !Translate.ready(options.lang)) Translate.prepare(options.lang)
+    if(options.provider==0 && !Translate.ready(options)) Translate.prepare(options)
     val joined=seriesReadingMode(t.series.key,options.lang,t.series.key+"/"+t.url)==ReadingMode.WEBTOON
-    return translatedArchive(this,input,out,joined,progress) { bitmap,accept ->
+    return translatedArchive(this,input,out,joined,progress,options.target) { bitmap,accept ->
         val balloons=Translate.balloons(this,bitmap,options,options.lang !in listOf("ko","zh")).filter(accept)
         val words=Translate.words(options,balloons.map { it.original })
         balloons.mapIndexed { i,b -> b.copy(translation=checkedText(b.original,words[i])) }

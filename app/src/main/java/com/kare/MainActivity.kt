@@ -52,7 +52,7 @@ open class MainActivity : Activity() {
             i
         }
         setContentView(shell)
-        options = Options(prefs.getString("language","en")!!,ocr=prefs.getInt("ocr",0).takeIf { it in ocrChoices() } ?: 0)
+        options = loadTranslationOptions()
         format = Format.available().find { it.name == prefs.getString("format","") } ?: format
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(0) { goBack() }
         if(this !is AlertActivity) cacheDir.listFiles()?.filter { it.name.startsWith("chapter") || it.name.startsWith("source") }?.forEach { it.delete() }
@@ -195,7 +195,7 @@ open class MainActivity : Activity() {
         },gap=10)
         body.put(row().apply {
             pad(6,16)
-            put(label(tr(languages[options.lang].orEmpty())+"  →  "+tr("Türkçe"),14,white,650),0,wrap,1f)
+            put(label(tr(languages[options.lang].orEmpty())+"  →  "+languageName(options.target),14,white,650),0,wrap,1f)
             put(label(engines[options.provider],14,muted),wrap)
             setOnClickListener { settings() }
         },gap=10)
@@ -209,7 +209,10 @@ open class MainActivity : Activity() {
         var output = format
         body.caption("KAYNAK DİL")
         body.put(selector(languages.values.toTypedArray(),languages.keys.indexOf(lang)) { lang = languages.keys.elementAt(it) },height=dp(54))
-        body.put(label("Çeviri dili Türkçe.",14,muted))
+        val outputLanguage=TargetPicker(this,prefs)
+        outputLanguage.update(provider)
+        body.caption(tr("Çeviri dili").uppercase(displayLocale()))
+        body.put(outputLanguage.view,height=dp(58))
         var ocr=options.ocr
         body.caption("METİN TANIMA")
         val choices=ocrChoices()
@@ -239,6 +242,21 @@ open class MainActivity : Activity() {
             isSaveEnabled=false
             importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
         }
+        val refresh=button(tr("Çeviri dili")+" · "+tr("Yenile")) {
+            val secret=key.text.toString().trim()
+            val plan=model.text.toString().trim()
+            if(secret.isBlank()) toast("Model ve API anahtarı gerekli.")
+            else scope.launch {
+                try {
+                    val targets=Translate.deepLTargets(secret,plan)
+                    if(provider==8 && fields.isAttachedToWindow && key.text.toString().trim()==secret && model.text.toString().trim()==plan) {
+                        outputLanguage.update(provider,targets)
+                        outputLanguage.view.performClick()
+                    }
+                } catch(e:CancellationException) { throw e }
+                catch(_:Exception) { toast("Çeviri başarısız. Bağlantıyı ve motor ayarlarını kontrol et.") }
+            }
+        }.apply { visibility=if(provider==8) View.VISIBLE else View.GONE }
         body.put(selector(engines,provider) { index ->
             if (index != provider) {
                 key.setText("")
@@ -246,6 +264,8 @@ open class MainActivity : Activity() {
             }
             model.hint=if(index==8) tr("Plan · free veya pro") else "Model"
             provider = index
+            refresh.visibility=if(index==8) View.VISIBLE else View.GONE
+            outputLanguage.update(index)
             fields.visibility=if(index==0) View.GONE else View.VISIBLE
             info.text=tr(if(index==0) "Ücretsiz. İlk kullanımda gereken modeller indirilir. Çeviri cihazda çalışır."
                 else "Okunan metin sağlayıcıya gider. API ücretli olabilir. Anahtar yalnızca bu oturumda tutulur.")
@@ -254,6 +274,7 @@ open class MainActivity : Activity() {
         body.put(fields)
         fields.put(model,gap=12)
         fields.put(key,gap=10)
+        fields.put(refresh,gap=10)
         body.caption("OKUYUCU")
         val readerPrefs=getSharedPreferences("reader",MODE_PRIVATE)
         val editing=body.put(Switch(this).apply {
@@ -268,17 +289,19 @@ open class MainActivity : Activity() {
         body.put(selector(formats.map { it.label }.toTypedArray(),formats.indexOf(format)) { output=formats[it] },height=dp(54))
         body.put(button("Kaydet",true) {
             val endpoint=if(paddle.isChecked) address.text.toString().trim() else ""
-            if(ocr>=3 && paddle.isChecked) toast("Yerel motor seçiliyken sunucu seçeneğini kapat.")
+            val target=outputLanguage.target
+            if(sameLanguage(lang,target)) toast(tr("KAYNAK DİL")+" ≠ "+tr("Çeviri dili"))
+            else if(ocr>=3 && paddle.isChecked) toast("Yerel motor seçiliyken sunucu seçeneğini kapat.")
             else if(ocr in listOf(3,5,7) && lang!="en") toast("English Mobile için İngilizceyi veya çok dilli PP-OCRv6 modelini seç.")
             else if(paddle.isChecked && !Paddle.valid(endpoint)) toast("Geçerli bir HTTPS PaddleOCR adresi gerekli.")
             else if (provider != 0 && (model.text.isBlank() || key.text.isBlank())) toast("Model ve API anahtarı gerekli.")
             else {
                 if(endpoint!=options.paddle || provider!=options.provider || model.text.toString().trim()!=options.model || key.text.toString().trim()!=options.key) apiAuto=false
-                options = Options(lang,provider,key.text.toString().trim(),model.text.toString().trim(),ocr,endpoint,if(paddle.isChecked) token.text.toString().trim() else "")
+                options = Options(lang,provider,key.text.toString().trim(),model.text.toString().trim(),ocr,endpoint,if(paddle.isChecked) token.text.toString().trim() else "",target)
                 prefs.edit().putInt("ocr",ocr).apply()
                 format=output
                 readerPrefs.edit().putBoolean("editing",editing.isChecked).apply()
-                prefs.edit().putString("language",lang).putString("format",format.name).apply()
+                prefs.edit().putString("language",lang).putString("translationLanguage",outputLanguage.selection).putString("format",format.name).apply()
                 home()
             }
         },gap=24)

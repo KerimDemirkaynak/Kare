@@ -21,6 +21,10 @@ internal fun Context.ocrChoices()=ocrLabels.indices.filter { mode ->
 
 private fun MainActivity.selectEngine(mode:Int) {
     val lang=if(mode in listOf(3,5,7)) "en" else options.lang
+    if(sameLanguage(lang,options.target)) {
+        toast(tr("KAYNAK DİL")+" ≠ "+tr("Çeviri dili"))
+        return
+    }
     options=options.copy(lang=lang,ocr=mode,paddle="",paddleToken="")
     apiAuto=false
     getSharedPreferences("kare",0).edit().putInt("ocr",mode).putString("language",lang).apply()

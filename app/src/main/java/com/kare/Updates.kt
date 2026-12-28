@@ -144,13 +144,13 @@ internal fun MainActivity.queue(series:Series?=null) {
                     }
                     pad(4,9)
                     put(label(t.series.title,16,white,710))
-                    put(label(t.name+" · "+ui(Downloads.status(t)),14,lime),gap=5)
+                    put(label(t.name+" · "+ui(Downloads.status(context,t)),14,lime),gap=5)
                     put(label(if(active) "İptal et" else if(t.file!=null) "Oku" else "Yeniden dene",13,muted),gap=3)
                 },0,wrap,1f)
                 if(!active && t.file!=null) {
-                    val translated=t.translatedFile!=null
+                    val translated=options.target in t.translations()
                     put(button(if(translated) "Aslı" else "Çevir") {
-                        if(translated) readOffline(t.copy(translatedFile=null)) { queue(series) }
+                        if(translated) readOffline(t,original=true) { queue(series) }
                         else startDownload(t.series,eu.kanade.tachiyomi.source.model.SChapter.create().apply {
                             name=t.name;url=t.url
                         })

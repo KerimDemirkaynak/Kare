@@ -97,9 +97,18 @@ internal fun Context.copyToFolder(file:File,name:String,mime:String,location:Str
 }
 
 @Serializable
+internal data class ChapterCopy(val uri:String,val pages:Int)
+
+@Serializable
 internal data class Transfer(val series:Series,val url:String,val name:String,val stamp:Long,
     val file:String?=null,val failure:String?=null,val destination:String?=null,
-    val translatedFile:String?=null,val translatedPages:Int=0) {
+    // Older versions had exactly one Turkish file.
+    val translatedFile:String?=null,val translatedPages:Int=0,
+    val copies:Map<String,ChapterCopy> = emptyMap()) {
+    fun translations():Map<String,ChapterCopy> =
+        if(translatedFile!=null) mapOf("tr" to ChapterCopy(translatedFile,translatedPages))+copies else copies
+    fun withTranslation(tag:String,uri:String,count:Int)=copy(
+        translatedFile=null,translatedPages=0,copies=translations()+(tag to ChapterCopy(uri,count)))
     val key get()=digest(series.key+"/"+url)
 }
 
@@ -115,9 +124,12 @@ internal object Downloads {
     fun get(c:Context,s:Series,url:String)=parse(db(c).getString(digest(s.key+"/"+url),null))
     private fun save(c:Context,t:Transfer)=db(c).edit().putString(t.key,Json.encodeToString(Transfer.serializer(),t)).apply()
     fun running(t:Transfer)=workers.containsKey(t.key)
-    fun status(t:Transfer)=when {
+    fun status(c:Context,t:Transfer)=when {
         running(t) -> progress[t.key] ?: "Sırada"
-        t.translatedFile!=null -> tr("Türkçe")+" · ${t.translatedPages} "+tr("Sayfa")
+        t.failure!=null -> t.failure
+        t.translations().isNotEmpty() -> t.translations().entries.joinToString(" · ") { (tag,file) ->
+            c.languageName(tag)+" · ${file.pages} "+tr("Sayfa")
+        }
         t.file!=null -> t.failure ?: "İndirildi"
         else -> t.failure ?: "Duraklatıldı"
     }
@@ -125,14 +137,16 @@ internal object Downloads {
     fun forget(c:Context,t:Transfer) {
         if(running(t)) return
         if(t.file!=null && Uri.parse(t.file).scheme=="file") File(c.filesDir,"offline/${t.key}.cbz").delete()
-        if(t.translatedFile!=null && Uri.parse(t.translatedFile).scheme=="file") File(c.filesDir,"offline/${t.key}-tr.cbz").delete()
+        for((tag,copy) in t.translations()) if(Uri.parse(copy.uri).scheme=="file" && tag==languageTag(tag)) {
+            File(c.filesDir,"offline/${t.key}-$tag.cbz").delete()
+        }
         db(c).edit().remove(t.key).apply()
     }
     fun enqueue(context:Context,s:Series,ch:SChapter,src:Source?=null,
                 destination:String?=context.optionsStore.getString("folder",null),translate:Options?=null) {
         val c=context.applicationContext
         val existing=get(c,s,ch.url)?.takeIf { it.file!=null }
-        if(existing==null && ch.locked() || existing!=null && (translate==null || existing.translatedFile!=null)) return
+        if(existing==null && ch.locked() || existing!=null && (translate==null || translate.target in existing.translations())) return
         val task=existing?.copy(failure=null) ?: Transfer(s,ch.url,ch.name,System.currentTimeMillis(),destination=destination)
         val key=task.key
         val worker=scope.launch(start=CoroutineStart.LAZY) {
@@ -141,7 +155,7 @@ internal object Downloads {
                 mutex.withLock {
                     val dir=File(c.filesDir,"offline").apply { mkdirs() }
                     val tmp=File(dir,"$key.part")
-                    val output=File(dir,"$key-tr.part")
+                    val output=File(dir,"$key-translated.part")
                     fun publish(file:File,suffix:String):String {
                         val uri=if(task.destination!=null) {
                             c.copyToFolder(file,(s.title+" - "+ch.name).replace('/','-').take(110)+suffix+".cbz",
@@ -180,7 +194,7 @@ internal object Downloads {
                                 progress[key]=c.ui("Çeviri")+" · $done / $total"
                             }
                             ensureActive()
-                            save(c,ready.copy(translatedFile=publish(output,"-tr"),translatedPages=count))
+                            save(c,ready.withTranslation(translate.target,publish(output,"-${translate.target}"),count))
                         }
                     } finally { tmp.delete();output.delete() }
                 }
@@ -195,8 +209,9 @@ internal object Downloads {
     }
 }
 
-internal fun MainActivity.readOffline(t:Transfer,previous:(()->Unit)?=null,next:(()->Unit)?=null,back:()->Unit) {
-    val uri=(t.translatedFile ?: t.file)?.let { Uri.parse(it) } ?: return
+internal fun MainActivity.readOffline(t:Transfer,previous:(()->Unit)?=null,next:(()->Unit)?=null,original:Boolean=false,back:()->Unit) {
+    val selected=if(original) null else t.translations()[options.target]
+    val uri=(selected?.uri ?: t.file)?.let { Uri.parse(it) } ?: return
     fetch({ localBook(this,listOf(uri)) }) { stored ->
         var s=shelf.find(t.series.key) ?: t.series.copy(saved=0)
         val ch=SChapter.create().apply { url=t.url;name=t.name }
@@ -206,9 +221,9 @@ internal fun MainActivity.readOffline(t:Transfer,previous:(()->Unit)?=null,next:
         fun adjacent(step:Int):(() -> Unit)? {
             if(pos<0) return null
             val target=ordered.getOrNull(pos+step) ?: return null
-            return { readOffline(target,back=back) }
+            return { readOffline(target,original=original,back=back) }
         }
-        val book=stored.copy(title=s.title,chapter=t.name,key=s.key+"/"+t.url,seriesKey=s.key,pretranslated=t.translatedFile!=null,
+        val book=stored.copy(title=s.title,chapter=t.name,key=s.key+"/"+t.url,seriesKey=s.key,pretranslated=selected!=null,
             previous=previous ?: adjacent(1),next=next ?: adjacent(-1),
             onRead={ index,count -> s=shelf.progress(s,ch,index,count) })
         openReader(book,back)

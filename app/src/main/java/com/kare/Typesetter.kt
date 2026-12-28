@@ -237,7 +237,8 @@ class Detector(bitmap: Bitmap) {
 }
 
 val fontNames = listOf("El yazısı", "Vurgu", "Dar")
-class Typesetter(context: Context) {
+class Typesetter(context: Context, target:String=Locale.getDefault().toLanguageTag()) {
+    private val locale=Locale.forLanguageTag(target)
     private val faces = listOf("patrickhand", "comicrelief", "barlowcondensed").map {
         Typeface.createFromAsset(context.assets, "$it.ttf")
     }
@@ -250,10 +251,11 @@ class Typesetter(context: Context) {
             if (b.translation.isBlank()) continue
             val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                 typeface = faces[b.font]
+                textLocale = locale
                 textAlign = Paint.Align.CENTER
                 color = if (light(b.paper) >= 140) Color.rgb(23,22,26) else Color.WHITE
             }
-            val text = b.translation.trim().uppercase(Locale.forLanguageTag("tr"))
+            val text = b.translation.trim().uppercase(locale)
             val outlined=b.letterInk!=null || b.displayCaption
             if(outlined) {
                 p.textSkewX=-.19f
@@ -383,12 +385,22 @@ class Typesetter(context: Context) {
 
     // Search the largest feasible size and minimize uneven whitespace across the actual row widths.
     private fun fit(p: Paint, b: Balloon, text: String): List<String>? {
-        val words = text.split(Regex("\\s+"))
+        // Keep the original separators so CJK and Thai lines can wrap without inserted spaces.
+        val breaks=java.text.BreakIterator.getLineInstance(locale).apply { setText(text) }
+        val parts=mutableListOf<String>()
+        var start=breaks.first()
+        while(true) {
+            val end=breaks.next()
+            if(end==java.text.BreakIterator.DONE) break
+            parts.add(text.substring(start,end))
+            start=end
+        }
+        val words=parts.map { it.trimEnd() }
         if (words.size > 180) return null
         fun layout(size: Float): List<String>? {
             p.textSize = size
             val step = lineHeight(p)
-            val space = p.measureText(" ")
+            val spaces = parts.map { p.measureText(it.substring(it.trimEnd().length)) }
             val measures = words.map { p.measureText(it) }
             val maxLines = min(words.size, (b.area.height()/step).toInt())
             for (n in 1..maxLines) {
@@ -406,7 +418,7 @@ class Typesetter(context: Context) {
                         if (costs[row][a] == Float.MAX_VALUE) continue
                         var used = 0f
                         for (j in a until words.size) {
-                            used += measures[j] + if (j == a) 0f else space
+                            used += measures[j] + if (j == a) 0f else spaces[j-1]
                             if (used > width) break
                             val cost = costs[row][a] + (width-used)*(width-used)
                             if (cost < costs[row+1][j+1]) {
@@ -420,7 +432,7 @@ class Typesetter(context: Context) {
                     var index = words.size
                     return (n downTo 1).map { row ->
                         val from = previous[row][index]
-                        words.subList(from,index).joinToString(" ").also { index = from }
+                        parts.subList(from,index).joinToString("").trimEnd().also { index = from }
                     }.reversed()
                 }
             }

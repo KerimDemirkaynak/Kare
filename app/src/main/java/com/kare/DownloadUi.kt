@@ -28,7 +28,7 @@ internal fun MainActivity.startDownload(s:Series,ch:SChapter,src:Source?=null) {
         val watcher=scope.launch {
             while(isActive && dialog.isShowing) {
                 val t=Downloads.get(this@startDownload,s,ch.url) ?: break
-                val value=Downloads.status(t)
+                val value=Downloads.status(this@startDownload,t)
                 status.text=ui(value)
                 val parts=Regex("""(\d+) / (\d+)""").find(value)?.groupValues
                 if(parts!=null) {
@@ -50,7 +50,7 @@ internal fun MainActivity.startDownload(s:Series,ch:SChapter,src:Source?=null) {
     }
     val prompt=column().apply { pad(20,12) }
     val enabled=prompt.put(CheckBox(this).apply {
-        text=ui("Bölümü çevir")
+        text=ui("Bölümü çevir")+" · "+languageName(options.target)
         isChecked=saved!=null
         isEnabled=saved==null
     })

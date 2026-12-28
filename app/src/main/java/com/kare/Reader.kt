@@ -48,7 +48,7 @@ class Reader(private val a: MainActivity, private val book: Book, private val de
     }
     private val translate=a.button("Çevir",true) { translatePage() }
     private val pages=Array(book.count) { PageView(it) }
-    private val setter=Typesetter(a)
+    private val setter=Typesetter(a,options.target)
     private val processing=Mutex()
     private val loading=Mutex()
     private var current=0
@@ -428,7 +428,7 @@ class Reader(private val a: MainActivity, private val book: Book, private val de
         rotateButton.setImageResource(orientations[orientationIndex].second)
         cropButton.setImageResource(if(cropped) R.drawable.ic_crop else R.drawable.ic_crop_off)
         cropButton.setColorFilter(if(cropped) lime else white)
-        toggle.text=tr(if(original) "Türkçe" else "Aslı")
+        toggle.text=if(original) a.languageName(options.target) else tr("Aslı")
         toggle.visibility=if(page.baked!=null) View.VISIBLE else View.GONE
         translate.isEnabled=!page.busy && page.raw!=null
         translate.alpha=if(translate.isEnabled) 1f else .5f
@@ -518,7 +518,7 @@ class Reader(private val a: MainActivity, private val book: Book, private val de
                 try {
                     val src=loading.withLock { withContext(Dispatchers.IO) { book.load(index) } }
                     trim=withContext(Dispatchers.Default) { marginBounds(src) }
-                    if(demo && bubbles==null) bubbles=withContext(Dispatchers.Default) { demoPage(src) }
+                    if(demo && options.target=="tr" && bubbles==null) bubbles=withContext(Dispatchers.Default) { demoPage(src) }
                     bubbles?.let { list -> baked=withContext(Dispatchers.Default) { setter.render(src,list) } }
                     raw=src
                     applyPatches()
@@ -549,10 +549,10 @@ class Reader(private val a: MainActivity, private val book: Book, private val de
             job=a.scope.launch {
                 try {
                     processing.withLock {
-                        if(options.provider==0 && !Translate.ready(options.lang)) {
+                        if(options.provider==0 && !Translate.ready(options)) {
                             stage="Çeviri modeli indiriliyor…"
                             refresh()
-                            Translate.prepare(options.lang)
+                            Translate.prepare(options)
                             stage="Metin okunuyor…"
                             refresh()
                         }
@@ -597,7 +597,7 @@ class Reader(private val a: MainActivity, private val book: Book, private val de
             if(!editing || busy) return
             val content=a.column().apply { pad(20) }
             if (item.original.isNotEmpty()) content.put(a.label(item.original,14,muted))
-            val text=content.put(a.field("Türkçe metin",item.translation),gap=12)
+            val text=content.put(a.field(a.languageName(options.target),item.translation),gap=12)
             var font=item.font
             content.put(a.selector(fontNames.toTypedArray(),font) { font=it },height=a.dp(52))
             val size=content.put(SeekBar(a).apply { max=50; progress=(item.scale*100).toInt()-50 })

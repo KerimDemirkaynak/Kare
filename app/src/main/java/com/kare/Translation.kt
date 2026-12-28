@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 val languages = linkedMapOf("en" to "İngilizce", "ja" to "Japonca", "ko" to "Korece", "zh" to "Çince",
     "es" to "İspanyolca", "fr" to "Fransızca", "de" to "Almanca", "pt" to "Portekizce", "it" to "İtalyanca")
 val engines = arrayOf("Google · ML Kit", "OpenAI", "Gemini","DeepSeek","xAI · Grok","OpenRouter","NVIDIA","Claude","DeepL")
-data class Options(val lang: String, val provider: Int = 0, val key: String = "", val model: String = "", val ocr:Int=0, val paddle:String="",val paddleToken:String="")
+data class Options(val lang: String, val provider: Int = 0, val key: String = "", val model: String = "", val ocr:Int=0, val paddle:String="",val paddleToken:String="", val target:String=TranslationLanguages.default(java.util.Locale.getDefault().toLanguageTag(),TranslationLanguages.local))
 
 object Translate {
     private val http = OkHttpClient.Builder().followRedirects(false).callTimeout(70, TimeUnit.SECONDS).build()
@@ -111,20 +111,21 @@ object Translate {
         } finally { reader.close() }
     }
 
-    private fun models(lang:String)=listOf(lang,"tr").distinct().map {
+    private fun models(options:Options)=listOf(options.lang,options.target).distinct().filterNot { it=="en" }.map {
         com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(it).build()
     }
     private val remote get()=com.google.mlkit.common.model.RemoteModelManager.getInstance()
-    suspend fun ready(lang:String)=models(lang).filterNot { it.language=="en" }.all { remote.isModelDownloaded(it).await() }
-    suspend fun prepare(lang:String) {
-        for(model in models(lang)) if(model.language!="en" && !remote.isModelDownloaded(model).await())
+    suspend fun ready(options:Options)=models(options).all { remote.isModelDownloaded(it).await() }
+    suspend fun prepare(options:Options) {
+        for(model in models(options)) if(!remote.isModelDownloaded(model).await())
             remote.download(model,DownloadConditions.Builder().build()).await()
     }
     suspend fun words(options: Options, lines: List<String>): List<String> {
         if (lines.isEmpty()) return emptyList()
+        require(!sameLanguage(options.lang,options.target))
         if (options.provider != 0) return lines.chunked(20).flatMap { ai(options,it) }
         val translator = Translation.getClient(TranslatorOptions.Builder()
-            .setSourceLanguage(options.lang).setTargetLanguage("tr").build())
+            .setSourceLanguage(options.lang).setTargetLanguage(options.target).build())
         return try {
             translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
             lines.map { text ->
@@ -135,6 +136,12 @@ object Translate {
                 else result
             }
         } finally { translator.close() }
+    }
+
+    internal suspend fun deepLTargets(key:String,plan:String):Set<String> {
+        val request=Request.Builder().url(deepLBase(plan)+"/v3/languages?resource=translate_text&include=beta")
+            .header("Authorization","DeepL-Auth-Key $key").build()
+        return http.newCall(request).awaitSuccess().use { TranslationLanguages.parseDeepL(it.body.string()) }
     }
 
     private suspend fun ai(o: Options, lines: List<String>): List<String> {

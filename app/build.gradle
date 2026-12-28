@@ -17,8 +17,8 @@ android {
         applicationId 'app.kare.reader'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '0.4.3'
+        versionCode 10
+        versionName '0.4.4'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -47,7 +47,7 @@ dependencies {
         implementation "io.github.awxkee:avif-coder:3.0.2:release@aar"
         implementation "io.github.awxkee:jxl-coder:2.6.1:release@aar"
     }
-    if (project.hasProperty("tesseract")) implementation "cz.adaptech.tesseract4android:tesseract4android:4.9.0@aar"
+    if (project.hasProperty("tesseract")) implementation "com.github.adaptech-cz.Tesseract4Android:tesseract4android:4.9.0@aar"
     implementation "com.github.zhanghai.quickjs-java:quickjs-android:547f5b1597"
     implementation "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.13.0"
     implementation "io.github.pdvrieze.xmlutil:serialization:1.0.2"

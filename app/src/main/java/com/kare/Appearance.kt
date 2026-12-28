@@ -114,3 +114,5 @@ internal fun MainActivity.appearance(b:LinearLayout) {
     },height=dp(54))
     switchRow(b,"Hareketi azalt","İndirme çubuğunun yumuşak ilerlemesini kapatır.","reduceMotion")
 }
+
+internal fun displayLocale():Locale=Locale.forLanguageTag(Strings.active)

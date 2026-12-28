@@ -14,6 +14,7 @@ internal fun MainActivity.firstChoice(auto:Boolean,o:Options,done:(Boolean,Int)-
     })
     body.put(label(if(o.paddle.isNotBlank()) "Görseller PaddleOCR sunucuna, metinler seçtiğin çeviri hizmetine gönderilir." else if(o.provider==0) "Görünen sayfalar cihazda çevrilir. Gerekli modeller bir kez indirilir."
         else engines[o.provider]+" · "+tr("Bu oturumda okuduğun sayfaların metni seçilen hizmete gönderilir. Her sayfa ücret oluşturabilir."),14,muted))
+    body.put(label(languageName(o.lang)+" → "+languageName(o.target),15,lime,700),gap=8)
     val dual=if(ExtraOcr.available && o.lang=="en" && o.ocr<3) body.put(CheckBox(this).apply {
         text=tr("Birlikte · ML Kit + Tesseract");isChecked=o.ocr==2
     },gap=16) else null
