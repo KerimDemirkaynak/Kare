@@ -30,9 +30,17 @@ jobs:
           java-version: '21'
 
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37" "build-tools;35.0.0"
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;35.0.0"
+          # AGP 8.9.2 looks for "android-37", so expose the 37.0 platform under that name too
+          platforms="$ANDROID_HOME/platforms"
+          cp -r "$platforms/android-37.0" "$platforms/android-37"
+          sed -i 's/platforms;android-37\.0/platforms;android-37/; s/<api-level>37\.0</<api-level>37</' "$platforms/android-37/package.xml"
+          sed -i 's/^AndroidVersion.ApiLevel=37\.0$/AndroidVersion.ApiLevel=37/' "$platforms/android-37/source.properties"
 
       - uses: gradle/actions/setup-gradle@v5
 

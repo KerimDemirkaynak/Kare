@@ -1,8 +1,64 @@
-# Kare
+# Kare - Manga Translator
 
-Kare is an Android manga and webtoon reader that translates pages into the language you choose. It detects text, translates it and draws the typeset result into a copy of the page. You can switch back to the original at any time or export the translated image.
+**An Android manga and webtoon reader that translates pages into the language you choose.**
 
-**Version 0.4.4** · Android 8.0+ (API 26) · `app.kare.reader` · [Turkish user guide](docs/guide-tr.md)
+Kare detects the text on a page, translates it and typesets the result into a copy of the page. You can switch back to the original at any time or export the translated image.
+
+[![Android](https://github.com/KerimDemirkaynak/Kare/actions/workflows/android.yml/badge.svg)](https://github.com/KerimDemirkaynak/Kare/actions/workflows/android.yml)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
+
+[Download](https://github.com/KerimDemirkaynak/Kare/releases) · [User guide (Turkish)](docs/guide-tr.md)
+
+## Features
+
+- **Page and chapter translation:** Translate a single page, turn on automatic translation, or save a separate translated CBZ when downloading a chapter.
+- **On-device engines:** Translation with Google ML Kit. Optional PaddleOCR (PP-OCRv5 / v6).
+- **Reading modes:** Right-to-left, left-to-right, vertical, Webtoon and spaced vertical.
+- **File support:** PDF, CBZ/ZIP, individual images and local folders.
+- **Sources:** Search and download chapters with many Mihon-compatible extensions.
+- **Library:** Categories, history, update notifications and backups.
+
+## Installation
+
+Requires Android 8.0 (API 26) or later.
+
+| Edition | Best for |
+| --- | --- |
+| **Standard** | A smaller install with ML Kit and optional PaddleOCR |
+| **Tesseract** | English pages where a second OCR pass with Tesseract may help |
+
+Both editions are the same app, so only one can be installed at a time.
+
+> **Before updating:** In-place updates require APKs signed with the same key. GitHub Actions builds use a temporary debug key. Back up your library before uninstalling a previous build.
+
+## Quick start
+
+1. Open a file or folder, or add a trusted extension repository under **Browse**.
+2. In **Settings**, choose the source and translation languages, then tap **Save**.
+3. Tap the center of the page, then tap **Translate**.
+
+Download the language models before going offline. Decorative fonts, unusual spacing and text over artwork can reduce recognition quality.
+
+## Choose a translation language
+
+Under **Settings**, choose the source language printed on the page and a different **Translation language**, then tap **Save**. **System default** follows your device language and falls back to English when unsupported. On English devices the initial source is Japanese. A saved language takes precedence over the system default. Changing the interface language only changes menu labels.
+
+- **ML Kit** lists the languages supported by the installed SDK. Offline translation requires models for the selected pair.
+- **DeepL** starts with a built-in list. Enter your key and plan, then use the language refresh button to retrieve the current list of supported text translation languages from DeepL. This request sends no manga content.
+- **AI providers** use a general language list. Availability and quality depend on your chosen model. External API keys stay in memory. After restart Kare uses ML Kit until you configure the external provider again.
+
+In the download queue, choose **Translate** again after switching languages to create an additional copy. Kare opens the copy matching your current selection when available. Earlier Turkish downloads remain available by selecting Turkish.
+
+Decorative lettering, unusual spacing and text over detailed art can reduce recognition quality.
+
+## Privacy and security
+
+- Local OCR and ML Kit translation do not send your images to a server. ML Kit text recognition uses Google Play services.
+- If you choose remote OCR, **page images** are sent to the server you configure.
+- DeepL, OpenAI, Gemini, Claude, DeepSeek, Grok, NVIDIA and OpenRouter receive the **recognized text**. These services may charge for usage.
+- Extensions run with Kare's permissions and can access sensitive app data. Install extensions only from publishers you trust. No repository is enabled by default.
+- Backups are not encrypted. They do not include API keys, extensions or chapter files.
 
 ## Build with GitHub Actions
 
@@ -19,42 +75,13 @@ Both jobs build for **arm64-v8a**, run JVM and Robolectric tests, verify the APK
 
 **Signing matters.** These are test APKs. A fresh runner generates a temporary debug key. Android requires matching signing certificates for in-place updates, including when switching editions. Back up your library before uninstalling a previous build. To distribute updates, sign your release APKs with the same private key every time.
 
-## Reading and translation
-
-- Open a PDF, a CBZ/ZIP, individual images or a local folder. Add trusted source extensions to search catalogs and download chapters.
-- Tap the center of a page to reveal the reader controls. Use the reading-mode button at the bottom left to select right-to-left, left-to-right, vertical paging, continuous Webtoon or spaced vertical reading. Kare remembers the mode per series and the last page per chapter.
-- Set the source language in Settings. Tap **Translate** to process one page or enable automatic translation in the reader settings. In Webtoon mode, Kare also checks for text across adjacent image boundaries.
-- Select chapter translation when downloading to keep the original CBZ and save a separate file for each translation, such as `-tr.cbz` or `-de.cbz`. You can also translate an existing download from the download queue.
-- Use the library to organize titles, resume reading, check for updates and back up reading progress. Store backups securely. They are unencrypted and exclude chapter files, extensions and API keys.
-
-### Choose a translation language
-
-Under **Settings**, choose the source language printed on the page and a different **Translation language**, then tap **Save**. **System default** follows your device language and falls back to English when unsupported. On English devices the initial source is Japanese. A saved language takes precedence over the system default. Changing the interface language only changes menu labels.
-
-- **ML Kit** lists the languages supported by the installed SDK. Offline translation requires models for the selected pair.
-- **DeepL** starts with a built-in list. Enter your key and plan, then use the language refresh button to retrieve the current list of supported text translation languages from DeepL. This request sends no manga content.
-- **AI providers** use a general language list. Availability and quality depend on your chosen model. External API keys stay in memory. After restart Kare uses ML Kit until you configure the external provider again.
-
-In the download queue, choose **Translate** again after switching languages to create an additional copy. Kare opens the copy matching your current selection when available. Earlier Turkish downloads remain available by selecting Turkish.
-
-Decorative lettering, unusual spacing and text over detailed art can reduce recognition quality.
-
-## OCR, translation and privacy
-
-Google ML Kit provides the default on-device translation. Download the necessary language models before going offline. ML Kit text recognition uses Google Play services. The Tesseract edition bundles English recognition data and can combine Tesseract with ML Kit.
-
-Under **More → Settings**, you can download PP-OCRv5 English Mobile or PP-OCRv6 Small for local inference with ONNX Runtime. Both share a detector. Kare verifies model sizes and SHA-256 hashes before installation. Model weights are downloaded separately from [PaddlePaddle](https://huggingface.co/PaddlePaddle).
-
-Remote OCR sends images to the configured server. Optional providers such as DeepL, OpenAI, Gemini, Claude, DeepSeek, Grok, NVIDIA and OpenRouter receive recognized text and may charge for usage. Keep keys out of source control.
-
-Kare supports many Mihon-compatible extensions. Add a trusted HTTPS repository in Browse or import an extension APK. Check the publisher and certificate before installation. Extensions run with Kare's permissions and can access sensitive app data. Compatibility depends on the extension, its upstream site and the APIs it uses. No extension repository is enabled by default.
-
 ## Build locally
 
 Install JDK 21 and the Android SDK command-line tools. Set `JAVA_HOME` and `ANDROID_HOME`, add `sdkmanager` to your PATH and accept the Android SDK licenses. The repository includes Gradle Wrapper 8.11.1. The first build needs internet access to Google Maven, Maven Central, the Gradle services and JitPack.
 
 ```sh
-sdkmanager "platforms;android-37" "build-tools;35.0.0"
+sdkmanager "platforms;android-37.0" "build-tools;35.0.0"
+# AGP 8.9.2 expects the "android-37" name: apply the copy step from .github/workflows/android.yml
 
 # Standard edition
 bash ./gradlew --max-workers=2 -ParmOnly :app:assembleDebug :app:testDebugUnitTest
